@@ -186,7 +186,7 @@
 
   <script>
     // 請將下方網址換成《志工服務時數記錄表》部署的 Apps Script 網頁應用程式網址
-    const GAS_URL = '請替換為你的_APPS_SCRIPT_EXEC_網址';
+    const GAS_URL = 'https://script.google.com/macros/library/d/1fboybMMIStlvKeuddzXHUKJG0VzoCXVdQhZS-_UH8erc4vJ_JFFzBpkH/1';
 
     let eventList = [];
     const eventSelect = document.getElementById('eventSelect');
@@ -199,7 +199,7 @@
     window.addEventListener('DOMContentLoaded', loadEvents);
 
     async function loadEvents() {
-      if (!GAS_URL || GAS_URL.includes('https://script.google.com/macros/s/AKfycbzeEgJHFJUPLGV8LwRAJYbvDtzsU_XkQw8HfnnwYON3udNbNPUz5v92MtzX9dNLS6dW8w/exec')) {
+      if (!GAS_URL || GAS_URL.includes('請替換為你的')) {
         eventSelect.innerHTML = '<option value="">尚未設定 GAS_URL</option>';
         return;
       }
