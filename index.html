@@ -156,7 +156,7 @@
     </header>
 
     <div class="card">
-      <label for="eventSelect">1. 請選擇活動場次</label>
+      <label for="eventSelect">1. 活動場次</label>
       <select id="eventSelect" onchange="onEventChange()">
         <option value="">載入活動中...</option>
       </select>
@@ -199,7 +199,7 @@
     window.addEventListener('DOMContentLoaded', loadEvents);
 
     async function loadEvents() {
-      if (!GAS_URL || GAS_URL.includes('請替換為你的')) {
+      if (!GAS_URL || GAS_URL.includes('https://script.google.com/macros/s/AKfycbzeEgJHFJUPLGV8LwRAJYbvDtzsU_XkQw8HfnnwYON3udNbNPUz5v92MtzX9dNLS6dW8w/exec')) {
         eventSelect.innerHTML = '<option value="">尚未設定 GAS_URL</option>';
         return;
       }
@@ -215,6 +215,20 @@
         eventList = data.events;
         eventSelect.innerHTML = '<option value="">-- 請選擇活動 --</option>' +
           eventList.map((ev, idx) => `<option value="${idx}">${escapeHtml(ev.eventName)}（${escapeHtml(ev.dateStr)}）</option>`).join('');
+
+        // 讀取 URL 參數 ?event=活動名稱，若符合就自動選取
+        const params = new URLSearchParams(window.location.search);
+        const presetEvent = (params.get('event') || '').trim();
+        if (presetEvent) {
+          const matchedIdx = eventList.findIndex(ev => ev.eventName === presetEvent);
+          if (matchedIdx !== -1) {
+            eventSelect.value = String(matchedIdx);
+            onEventChange();
+            nameInput.focus();
+          } else {
+            showMsg(`網址指定的活動「${presetEvent}」目前未開放或名稱不相符，請從上方選單手動選擇。`, false);
+          }
+        }
       } catch (err) {
         eventSelect.innerHTML = '<option value="">載入失敗，請重整頁面</option>';
       }
