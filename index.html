@@ -339,6 +339,18 @@
           <div class="hour-chip" onclick="selectCustomHours(2, 30, this)">2.5 小時</div>
           <div class="hour-chip" onclick="selectCustomHours(3, 0, this)">3 小時</div>
           <div class="hour-chip" onclick="selectCustomHours(4, 0, this)">4 小時</div>
+          <div class="hour-chip" id="manualHourChip" onclick="toggleManualHours(this)" style="flex: 1 1 100%;">✏️ 自填時數（其他小時／分鐘）</div>
+        </div>
+
+        <div id="manualHoursBox" class="form-row" style="display:none; margin-top: 10px;">
+          <div>
+            <label for="manualHours" style="font-size:0.95rem; margin:4px 0;">小時</label>
+            <input type="number" id="manualHours" min="0" max="24" placeholder="例如：5">
+          </div>
+          <div>
+            <label for="manualMins" style="font-size:0.95rem; margin:4px 0;">分鐘</label>
+            <input type="number" id="manualMins" min="0" max="59" placeholder="例如：30">
+          </div>
         </div>
       </div>
 
