@@ -309,13 +309,13 @@
   <div class="container">
     <header>
       <h1>志工服務打卡系統</h1>
-      <p>支援固定時數、自選／自填時數、簽到退與 2027 時數查詢</p>
+      <p>支援固定時數、自選／自填時數、簽到退與歷年時數查詢</p>
     </header>
 
     <!-- 雙頁籤切換 -->
     <div class="tabs">
       <button type="button" class="tab-btn active" id="tabCheckinBtn" onclick="switchTab('checkin')">📝 我要打卡</button>
-      <button type="button" class="tab-btn" id="tabQueryBtn" onclick="switchTab('query')">🔍 查詢 2027 時數</button>
+      <button type="button" class="tab-btn" id="tabQueryBtn" onclick="switchTab('query')">🔍 查詢服務時數</button>
     </div>
 
     <!-- 頁籤 1：打卡區塊 -->
@@ -366,19 +366,27 @@
       <div id="msgBox" class="msg"></div>
     </div>
 
-    <!-- 頁籤 2：查詢 2027 時數區塊 -->
+    <!-- 頁籤 2：查詢歷年時數區塊 -->
     <div class="card" id="queryCard" style="display:none;">
-      <label for="queryNameInput">請輸入要查詢的中文姓名</label>
+      <label for="queryYearSelect">1. 選擇查詢年度</label>
+      <select id="queryYearSelect">
+        <option value="2027" selected>2027 年（民國 116 年）</option>
+        <option value="2026">2026 年（民國 115 年）</option>
+        <option value="2025">2025 年（民國 114 年）</option>
+        <option value="all">歷年總累計（全部紀錄）</option>
+      </select>
+
+      <label for="queryNameInput">2. 請輸入要查詢的中文姓名</label>
       <input type="text" id="queryNameInput" placeholder="例如：許玉鈴" autocomplete="off">
 
       <div class="btn-group">
-        <button type="button" class="action-btn btn-single" id="querySubmitBtn" onclick="query2027Hours()">查詢 2027 累積時數</button>
+        <button type="button" class="action-btn btn-single" id="querySubmitBtn" onclick="queryHours()">查詢累積時數</button>
       </div>
 
       <div id="queryMsgBox" class="msg"></div>
 
       <div id="querySummary" class="summary-box">
-        <div class="summary-total" id="qTotalText">2027 年累積：0 小時 0 分</div>
+        <div class="summary-total" id="qTotalText">累積：0 小時 0 分</div>
         <div class="summary-split">
           <div class="split-item">
             可申報衛福部
@@ -641,8 +649,9 @@
       }
     }
 
-    // === 查詢 2027 年累積時數 ===
-    async function query2027Hours() {
+    // === 查詢指定年度（或歷年總累計）服務時數 ===
+    async function queryHours() {
+      const year = document.getElementById('queryYearSelect').value;
       const name = document.getElementById('queryNameInput').value.trim();
       const qMsg = document.getElementById('queryMsgBox');
       const qSum = document.getElementById('querySummary');
@@ -658,11 +667,12 @@
         return;
       }
 
+      const yearLabel = year === 'all' ? '歷年總累計' : `${year} 年（民國 ${Number(year) - 1911} 年）`;
       btn.disabled = true;
       btn.textContent = '查詢中...';
 
       try {
-        const url = `${GAS_URL}?action=queryHours&name=${encodeURIComponent(name)}`;
+        const url = `${GAS_URL}?action=queryHours&year=${encodeURIComponent(year)}&name=${encodeURIComponent(name)}`;
         const res = await fetch(url);
         const data = await res.json();
 
@@ -674,13 +684,13 @@
         }
 
         if (!data.records || data.records.length === 0) {
-          qMsg.textContent = `目前查無「${name}」在 2027 年（民國 116 年）的服務紀錄。`;
+          qMsg.textContent = `目前查無「${name}」在 ${yearLabel} 的服務紀錄。`;
           qMsg.className = 'msg err';
           qMsg.style.display = 'block';
           return;
         }
 
-        document.getElementById('qTotalText').textContent = `2027 年累積：${data.totalHours} 小時 ${data.totalMins} 分`;
+        document.getElementById('qTotalText').textContent = `${year === 'all' ? '歷年總累計' : year + ' 年累積'}：${data.totalHours} 小時 ${data.totalMins} 分`;
         document.getElementById('qMohwText').textContent = `${data.mohwHours} 小時 ${data.mohwMins} 分`;
         document.getElementById('qInternalText').textContent = `${data.internalHours} 小時 ${data.internalMins} 分`;
 
@@ -705,7 +715,7 @@
         qMsg.style.display = 'block';
       } finally {
         btn.disabled = false;
-        btn.textContent = '查詢 2027 累積時數';
+        btn.textContent = '查詢累積時數';
       }
     }
 
