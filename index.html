@@ -730,7 +730,24 @@
         document.getElementById('qTotalText').textContent = `${year === 'all' ? '歷年總累計' : year + ' 年累積'}：${data.totalHours} 小時 ${data.totalMins} 分`;
         document.getElementById('qMohwText').textContent = `${data.mohwHours} 小時 ${data.mohwMins} 分`;
         document.getElementById('qInternalText').textContent = `${data.internalHours} 小時 ${data.internalMins} 分`;
-
+// 僅在查詢「歷年總累計 (all)」時，顯示近三年分開合計小方格
+        const ySplitEl = document.getElementById('qYearSplit');
+        if (year === 'all') {
+          let m2027 = 0, m2026 = 0, m2025 = 0;
+          data.records.forEach(r => {
+            const d = String(r.dateStr || '').trim();
+            const mins = (Number(r.hours) || 0) * 60 + (Number(r.mins) || 0);
+            if (d.startsWith('116')) m2027 += mins;
+            else if (d.startsWith('115')) m2026 += mins;
+            else if (d.startsWith('114')) m2025 += mins;
+          });
+          document.getElementById('qY2027Text').textContent = `${Math.floor(m2027 / 60)}h ${m2027 % 60}m`;
+          document.getElementById('qY2026Text').textContent = `${Math.floor(m2026 / 60)}h ${m2026 % 60}m`;
+          document.getElementById('qY2025Text').textContent = `${Math.floor(m2025 / 60)}h ${m2025 % 60}m`;
+          ySplitEl.style.display = 'flex';
+        } else {
+          ySplitEl.style.display = 'none';
+        }
         const listEl = document.getElementById('qRecordList');
         listEl.innerHTML = data.records.map(r => {
           const isMohw = (r.status === '可匯出' || r.status === '已轉匯出');
