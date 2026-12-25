@@ -94,7 +94,6 @@
       display: none;
     }
 
-    /* 自選時數按鈕區 */
     .hours-picker {
       margin-top: 16px;
       display: none;
@@ -189,7 +188,6 @@
       cursor: pointer;
     }
 
-    /* 管理員彈窗 */
     .modal-backdrop {
       position: fixed;
       inset: 0;
@@ -245,7 +243,6 @@
       <label for="nameInput">2. 請輸入中文姓名</label>
       <input type="text" id="nameInput" placeholder="例如：許玉鈴" autocomplete="off">
 
-      <!-- 自選時數區塊（打鼓排練等不固定時數活動顯示） -->
       <div id="hoursPicker" class="hours-picker">
         <label style="margin-top: 16px;">3. 請點選本次服務時數</label>
         <div class="hours-grid" id="hoursGrid">
@@ -277,7 +274,6 @@
     </div>
   </div>
 
-  <!-- 管理員新增活動彈窗 -->
   <div id="adminModal" class="modal-backdrop">
     <div class="modal">
       <h2>⚙️ 新增打卡活動</h2>
@@ -343,7 +339,6 @@
     const msgBox = document.getElementById('msgBox');
 
     window.addEventListener('DOMContentLoaded', () => {
-      // 預設將管理員新增日期設為今天
       const today = new Date().toISOString().split('T')[0];
       document.getElementById('admDate').value = today;
       loadEvents();
@@ -479,7 +474,6 @@
       }
     }
 
-    // === 管理員新增活動邏輯 ===
     function openAdminModal() {
       document.getElementById('admMsgBox').style.display = 'none';
       document.getElementById('adminModal').classList.add('open');
@@ -494,7 +488,7 @@
     async function submitNewActivity() {
       const admMsg = document.getElementById('admMsgBox');
       const pwd = document.getElementById('admPwd').value.trim();
-      const rawDate = document.getElementById('admDate').value; // YYYY-MM-DD
+      const rawDate = document.getElementById('admDate').value;
       const name = document.getElementById('admName').value.trim();
       const mode = document.getElementById('admMode').value;
       const hours = Number(document.getElementById('admHours').value || 0);
@@ -509,7 +503,7 @@
         return;
       }
 
-      const dateStr = rawDate.replace(/-/g, '/'); // 轉成 2026/12/25 格式
+      const dateStr = rawDate.replace(/-/g, '/');
       const btn = document.getElementById('admSubmitBtn');
       btn.disabled = true;
       btn.textContent = '新增中...';
@@ -537,7 +531,7 @@
           admMsg.style.display = 'block';
           document.getElementById('admName').value = '';
           document.getElementById('admDesc').value = '';
-          await loadEvents(name); // 重新載入選單並自動選中剛新增的活動
+          await loadEvents(name);
           setTimeout(closeAdminModal, 900);
         } else {
           admMsg.textContent = data.message || '新增失敗。';
@@ -565,12 +559,14 @@
     }
 
     function escapeHtml(str) {
-      return String(str)
-        .replace(/&/g, '&')
-        .replace(/</g, '<')
-        .replace(/>/g, '>')
-        .replace(/"/g, '"')
-        .replace(/'/g, ''');
+      const map = {
+        '&': '&',
+        '<': '<',
+        '>': '>',
+        '"': '"',
+        "'": '''
+      };
+      return String(str).replace(/[&<>"']/g, m => map[m]);
     }
   </script>
 </body>
