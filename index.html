@@ -309,7 +309,7 @@
   <div class="container">
     <header>
       <h1>志工服務打卡系統</h1>
-      <p>支援固定時數、自選時數、簽到退與 2027 時數查詢</p>
+      <p>支援固定時數、自選／自填時數、簽到退與 2027 時數查詢</p>
     </header>
 
     <!-- 雙頁籤切換 -->
@@ -417,7 +417,7 @@
       <select id="admMode" onchange="onAdminModeChange()">
         <option value="單次打卡">單次打卡（固定時數）</option>
         <option value="簽到退">簽到／簽退自動計算（適合陸續到達）</option>
-        <option value="自選時數">單次打卡＋志工自選時數（1~4小時）</option>
+        <option value="自選時數">單次打卡＋志工自選／自填時數</option>
       </select>
 
       <div id="admFixedHoursRow" class="form-row">
@@ -456,6 +456,7 @@
     let eventList = [];
     let selectedCustomHours = null;
     let selectedCustomMins = 0;
+    let isManualHours = false;
 
     const eventSelect = document.getElementById('eventSelect');
     const eventInfo = document.getElementById('eventInfo');
@@ -518,6 +519,10 @@
       msgBox.style.display = 'none';
       selectedCustomHours = null;
       selectedCustomMins = 0;
+      isManualHours = false;
+      document.getElementById('manualHoursBox').style.display = 'none';
+      document.getElementById('manualHours').value = '';
+      document.getElementById('manualMins').value = '';
       document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
 
       const idx = eventSelect.value;
@@ -536,7 +541,7 @@
         singleBtnGroup.style.display = 'none';
         dualBtnGroup.style.display = 'flex';
       } else if (ev.mode === '自選時數') {
-        eventInfo.textContent = `模式：自選服務時數${ev.desc ? '｜' + ev.desc : ''}`;
+        eventInfo.textContent = `模式：自選／自填服務時數${ev.desc ? '｜' + ev.desc : ''}`;
         hoursPicker.style.display = 'block';
         singleBtnGroup.style.display = 'flex';
         dualBtnGroup.style.display = 'none';
@@ -550,10 +555,22 @@
     }
 
     function selectCustomHours(hours, mins, el) {
+      isManualHours = false;
+      document.getElementById('manualHoursBox').style.display = 'none';
       selectedCustomHours = hours;
       selectedCustomMins = mins;
       document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
       el.classList.add('active');
+    }
+
+    function toggleManualHours(el) {
+      isManualHours = true;
+      selectedCustomHours = null;
+      selectedCustomMins = 0;
+      document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
+      document.getElementById('manualHoursBox').style.display = 'flex';
+      document.getElementById('manualHours').focus();
     }
 
     async function submitCheckin(actionType) {
@@ -571,9 +588,20 @@
       }
 
       const ev = eventList[Number(idx)];
-      if (ev.mode === '自選時數' && selectedCustomHours === null) {
-        showMsg('請先點選您本次的服務時數（1～4 小時）。', false);
-        return;
+      if (ev.mode === '自選時數') {
+        if (isManualHours) {
+          const mH = Number(document.getElementById('manualHours').value || 0);
+          const mM = Number(document.getElementById('manualMins').value || 0);
+          if (mH <= 0 && mM <= 0) {
+            showMsg('請輸入有效的自填小時或分鐘數。', false);
+            return;
+          }
+          selectedCustomHours = mH;
+          selectedCustomMins = mM;
+        } else if (selectedCustomHours === null) {
+          showMsg('請先點選本次服務時數，或按「✏️ 自填時數」。', false);
+          return;
+        }
       }
 
       setButtonsDisabled(true);
@@ -600,6 +628,10 @@
           nameInput.value = '';
           selectedCustomHours = null;
           selectedCustomMins = 0;
+          isManualHours = false;
+          document.getElementById('manualHoursBox').style.display = 'none';
+          document.getElementById('manualHours').value = '';
+          document.getElementById('manualMins').value = '';
           document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
         }
       } catch (err) {
@@ -761,7 +793,6 @@
       msgBox.style.display = 'block';
     }
 
-    // 絕對不會被轉碼弄壞的安全文字函式
     function safeText(str) {
       const div = document.createElement('div');
       div.textContent = String(str || '');
