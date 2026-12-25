@@ -67,10 +67,10 @@
 
     label:first-of-type { margin-top: 0; }
 
-    select, input[type="text"] {
+    select, input[type="text"], input[type="date"], input[type="number"], input[type="password"] {
       width: 100%;
-      font-size: 1.2rem;
-      padding: 14px 16px;
+      font-size: 1.1rem;
+      padding: 12px 14px;
       border: 2px solid #b5c4bd;
       border-radius: 12px;
       background: #fff;
@@ -78,7 +78,7 @@
       outline: none;
     }
 
-    select:focus, input[type="text"]:focus {
+    select:focus, input:focus {
       border-color: var(--primary);
       box-shadow: 0 0 0 3px rgba(31, 92, 74, 0.16);
     }
@@ -89,9 +89,40 @@
       border-radius: 10px;
       background: #eef5f2;
       border: 1px solid #c5dcd2;
-      font-size: 1.05rem;
+      font-size: 1.02rem;
       color: #1f4438;
       display: none;
+    }
+
+    /* 自選時數按鈕區 */
+    .hours-picker {
+      margin-top: 16px;
+      display: none;
+    }
+    .hours-grid {
+      display: flex;
+      flex-wrap: wrap;
+      gap: 8px;
+      margin-top: 8px;
+    }
+    .hour-chip {
+      flex: 1 1 calc(33.33% - 8px);
+      min-width: 80px;
+      padding: 10px 6px;
+      font-size: 1.05rem;
+      font-weight: 700;
+      border: 2px solid #b5c4bd;
+      border-radius: 10px;
+      background: #fff;
+      color: var(--text);
+      cursor: pointer;
+      text-align: center;
+      transition: all 0.15s ease;
+    }
+    .hour-chip.active {
+      background: var(--primary);
+      border-color: var(--primary);
+      color: #fff;
     }
 
     .btn-group {
@@ -102,9 +133,9 @@
 
     button {
       flex: 1;
-      font-size: 1.25rem;
+      font-size: 1.2rem;
       font-weight: 800;
-      padding: 16px 12px;
+      padding: 14px 12px;
       border: none;
       border-radius: 12px;
       color: #fff;
@@ -116,12 +147,13 @@
     .btn-single { background: var(--primary); }
     .btn-in { background: var(--in-color); }
     .btn-out { background: var(--out-color); }
+    .btn-secondary { background: #7f8c8d; }
 
     .msg {
       margin-top: 18px;
       padding: 16px;
       border-radius: 12px;
-      font-size: 1.12rem;
+      font-size: 1.1rem;
       font-weight: 700;
       white-space: pre-line;
       display: none;
@@ -146,13 +178,60 @@
       font-size: 0.95rem;
       color: var(--muted);
     }
+
+    .admin-link {
+      display: inline-block;
+      margin-top: 10px;
+      font-size: 0.9rem;
+      color: var(--primary);
+      text-decoration: none;
+      border-bottom: 1px dashed var(--primary);
+      cursor: pointer;
+    }
+
+    /* 管理員彈窗 */
+    .modal-backdrop {
+      position: fixed;
+      inset: 0;
+      background: rgba(0, 0, 0, 0.48);
+      display: none;
+      align-items: center;
+      justify-content: center;
+      padding: 16px;
+      z-index: 999;
+    }
+    .modal-backdrop.open { display: flex; }
+    .modal {
+      width: 100%;
+      max-width: 480px;
+      max-height: 90vh;
+      overflow-y: auto;
+      background: #fff;
+      border-radius: 16px;
+      padding: 20px;
+      box-shadow: 0 10px 30px rgba(0,0,0,0.2);
+    }
+    .modal h2 {
+      margin: 0 0 14px;
+      font-size: 1.35rem;
+      color: var(--primary);
+    }
+    .form-row {
+      display: flex;
+      gap: 10px;
+    }
+    .form-row > div { flex: 1; }
+    .modal label {
+      font-size: 0.98rem;
+      margin: 10px 0 4px;
+    }
   </style>
 </head>
 <body>
   <div class="container">
     <header>
       <h1>志工服務打卡系統</h1>
-      <p>支援固定時數單次打卡與簽到／簽退自動計算</p>
+      <p>支援固定時數單次打卡、自選時數與簽到／簽退自動計算</p>
     </header>
 
     <div class="card">
@@ -165,6 +244,19 @@
 
       <label for="nameInput">2. 請輸入中文姓名</label>
       <input type="text" id="nameInput" placeholder="例如：許玉鈴" autocomplete="off">
+
+      <!-- 自選時數區塊（打鼓排練等不固定時數活動顯示） -->
+      <div id="hoursPicker" class="hours-picker">
+        <label style="margin-top: 16px;">3. 請點選本次服務時數</label>
+        <div class="hours-grid" id="hoursGrid">
+          <div class="hour-chip" onclick="selectCustomHours(1, 0, this)">1 小時</div>
+          <div class="hour-chip" onclick="selectCustomHours(1, 30, this)">1.5 小時</div>
+          <div class="hour-chip" onclick="selectCustomHours(2, 0, this)">2 小時</div>
+          <div class="hour-chip" onclick="selectCustomHours(2, 30, this)">2.5 小時</div>
+          <div class="hour-chip" onclick="selectCustomHours(3, 0, this)">3 小時</div>
+          <div class="hour-chip" onclick="selectCustomHours(4, 0, this)">4 小時</div>
+        </div>
+      </div>
 
       <div class="btn-group" id="singleBtnGroup" style="display:none;">
         <button class="btn-single" onclick="submitCheckin('single')">送出打卡</button>
@@ -180,24 +272,84 @@
 
     <div class="footer-note">
       ※ 若尚未完成志工紀錄冊建檔，仍可正常打卡留存出席紀錄。<br>
-      ※ 如有操作問題，請洽活動行政窗口。
+      ※ 如有操作問題，請洽活動行政窗口。<br>
+      <span class="admin-link" onclick="openAdminModal()">⚙️ 管理員新增活動</span>
+    </div>
+  </div>
+
+  <!-- 管理員新增活動彈窗 -->
+  <div id="adminModal" class="modal-backdrop">
+    <div class="modal">
+      <h2>⚙️ 新增打卡活動</h2>
+      <label for="admPwd">管理員密碼</label>
+      <input type="password" id="admPwd" placeholder="請輸入管理員密碼">
+
+      <label for="admDate">服務日期（西元）</label>
+      <input type="date" id="admDate">
+
+      <label for="admName">活動名稱</label>
+      <input type="text" id="admName" placeholder="例如：打鼓排練">
+
+      <label for="admMode">打卡模式</label>
+      <select id="admMode" onchange="onAdminModeChange()">
+        <option value="單次打卡">單次打卡（固定時數）</option>
+        <option value="簽到退">簽到／簽退自動計算（適合陸續到達）</option>
+        <option value="自選時數">單次打卡＋志工自選時數（1~4小時）</option>
+      </select>
+
+      <div id="admFixedHoursRow" class="form-row">
+        <div>
+          <label for="admHours">預設小時</label>
+          <input type="number" id="admHours" value="2" min="0" max="24">
+        </div>
+        <div>
+          <label for="admMins">預設分鐘</label>
+          <input type="number" id="admMins" value="0" min="0" max="59">
+        </div>
+      </div>
+
+      <div class="form-row">
+        <div>
+          <label for="admServed">受服務人次</label>
+          <input type="number" id="admServed" value="30" min="0">
+        </div>
+        <div>
+          <label for="admDesc">說明文字（選填）</label>
+          <input type="text" id="admDesc" placeholder="例如：依實際排練計時">
+        </div>
+      </div>
+
+      <div id="admMsgBox" class="msg" style="margin-top:14px; font-size:0.98rem; padding:10px;"></div>
+
+      <div class="btn-group" style="margin-top:16px;">
+        <button class="btn-secondary" onclick="closeAdminModal()">取消</button>
+        <button class="btn-single" id="admSubmitBtn" onclick="submitNewActivity()">確認新增</button>
+      </div>
     </div>
   </div>
 
   <script>
-    // 請將下方網址換成《志工服務時數記錄表》部署的 Apps Script 網頁應用程式網址
     const GAS_URL = 'https://script.google.com/macros/s/AKfycbzeEgJHFJUPLGV8LwRAJYbvDtzsU_XkQw8HfnnwYON3udNbNPUz5v92MtzX9dNLS6dW8w/exec';
     let eventList = [];
+    let selectedCustomHours = null;
+    let selectedCustomMins = 0;
+
     const eventSelect = document.getElementById('eventSelect');
     const eventInfo = document.getElementById('eventInfo');
     const nameInput = document.getElementById('nameInput');
+    const hoursPicker = document.getElementById('hoursPicker');
     const singleBtnGroup = document.getElementById('singleBtnGroup');
     const dualBtnGroup = document.getElementById('dualBtnGroup');
     const msgBox = document.getElementById('msgBox');
 
-    window.addEventListener('DOMContentLoaded', loadEvents);
+    window.addEventListener('DOMContentLoaded', () => {
+      // 預設將管理員新增日期設為今天
+      const today = new Date().toISOString().split('T')[0];
+      document.getElementById('admDate').value = today;
+      loadEvents();
+    });
 
-    async function loadEvents() {
+    async function loadEvents(autoSelectName = '') {
       if (!GAS_URL || GAS_URL.includes('請替換為你的')) {
         eventSelect.innerHTML = '<option value="">尚未設定 GAS_URL</option>';
         return;
@@ -215,16 +367,15 @@
         eventSelect.innerHTML = '<option value="">-- 請選擇活動 --</option>' +
           eventList.map((ev, idx) => `<option value="${idx}">${escapeHtml(ev.eventName)}（${escapeHtml(ev.dateStr)}）</option>`).join('');
 
-        // 讀取 URL 參數 ?event=活動名稱，若符合就自動選取
         const params = new URLSearchParams(window.location.search);
-        const presetEvent = (params.get('event') || '').trim();
+        const presetEvent = (autoSelectName || params.get('event') || '').trim();
         if (presetEvent) {
           const matchedIdx = eventList.findIndex(ev => ev.eventName === presetEvent);
           if (matchedIdx !== -1) {
             eventSelect.value = String(matchedIdx);
             onEventChange();
             nameInput.focus();
-          } else {
+          } else if (!autoSelectName) {
             showMsg(`網址指定的活動「${presetEvent}」目前未開放或名稱不相符，請從上方選單手動選擇。`, false);
           }
         }
@@ -235,9 +386,14 @@
 
     function onEventChange() {
       msgBox.style.display = 'none';
+      selectedCustomHours = null;
+      selectedCustomMins = 0;
+      document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
+
       const idx = eventSelect.value;
       if (idx === '') {
         eventInfo.style.display = 'none';
+        hoursPicker.style.display = 'none';
         singleBtnGroup.style.display = 'none';
         dualBtnGroup.style.display = 'none';
         return;
@@ -246,14 +402,28 @@
       const ev = eventList[Number(idx)];
       if (ev.mode === '簽到退') {
         eventInfo.textContent = `模式：簽到／簽退自動計算時數${ev.desc ? '｜' + ev.desc : ''}`;
+        hoursPicker.style.display = 'none';
         singleBtnGroup.style.display = 'none';
         dualBtnGroup.style.display = 'flex';
+      } else if (ev.mode === '自選時數') {
+        eventInfo.textContent = `模式：自選服務時數${ev.desc ? '｜' + ev.desc : ''}`;
+        hoursPicker.style.display = 'block';
+        singleBtnGroup.style.display = 'flex';
+        dualBtnGroup.style.display = 'none';
       } else {
         eventInfo.textContent = `模式：單次打卡（固定 ${ev.defaultHours} 小時 ${ev.defaultMins} 分鐘）${ev.desc ? '｜' + ev.desc : ''}`;
+        hoursPicker.style.display = 'none';
         singleBtnGroup.style.display = 'flex';
         dualBtnGroup.style.display = 'none';
       }
       eventInfo.style.display = 'block';
+    }
+
+    function selectCustomHours(hours, mins, el) {
+      selectedCustomHours = hours;
+      selectedCustomMins = mins;
+      document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
+      el.classList.add('active');
     }
 
     async function submitCheckin(actionType) {
@@ -271,25 +441,116 @@
       }
 
       const ev = eventList[Number(idx)];
+      if (ev.mode === '自選時數' && selectedCustomHours === null) {
+        showMsg('請先點選您本次的服務時數（1～4 小時）。', false);
+        return;
+      }
+
       setButtonsDisabled(true);
+
+      const payload = {
+        eventName: ev.eventName,
+        name: name,
+        actionType: ev.mode === '自選時數' ? 'custom' : actionType
+      };
+      if (ev.mode === '自選時數') {
+        payload.customHours = selectedCustomHours;
+        payload.customMins = selectedCustomMins;
+      }
+
+      try {
+        const res = await fetch(GAS_URL, {
+          method: 'POST',
+          headers: { 'Content-Type': 'text/plain;charset=utf-8' },
+          body: JSON.stringify(payload)
+        });
+        const data = await res.json();
+        showMsg(data.message || (data.ok ? '打卡成功！' : '打卡失敗，請再試一次。'), Boolean(data.ok));
+        if (data.ok) {
+          nameInput.value = '';
+          selectedCustomHours = null;
+          selectedCustomMins = 0;
+          document.querySelectorAll('.hour-chip').forEach(c => c.classList.remove('active'));
+        }
+      } catch (err) {
+        showMsg('連線失敗，請檢查網路狀態或稍後再試。', false);
+      } finally {
+        setButtonsDisabled(false);
+      }
+    }
+
+    // === 管理員新增活動邏輯 ===
+    function openAdminModal() {
+      document.getElementById('admMsgBox').style.display = 'none';
+      document.getElementById('adminModal').classList.add('open');
+    }
+    function closeAdminModal() {
+      document.getElementById('adminModal').classList.remove('open');
+    }
+    function onAdminModeChange() {
+      const mode = document.getElementById('admMode').value;
+      document.getElementById('admFixedHoursRow').style.display = (mode === '單次打卡') ? 'flex' : 'none';
+    }
+    async function submitNewActivity() {
+      const admMsg = document.getElementById('admMsgBox');
+      const pwd = document.getElementById('admPwd').value.trim();
+      const rawDate = document.getElementById('admDate').value; // YYYY-MM-DD
+      const name = document.getElementById('admName').value.trim();
+      const mode = document.getElementById('admMode').value;
+      const hours = Number(document.getElementById('admHours').value || 0);
+      const mins = Number(document.getElementById('admMins').value || 0);
+      const served = Number(document.getElementById('admServed').value || 0);
+      const desc = document.getElementById('admDesc').value.trim();
+
+      if (!pwd || !rawDate || !name) {
+        admMsg.textContent = '請填寫管理員密碼、日期與活動名稱。';
+        admMsg.className = 'msg err';
+        admMsg.style.display = 'block';
+        return;
+      }
+
+      const dateStr = rawDate.replace(/-/g, '/'); // 轉成 2026/12/25 格式
+      const btn = document.getElementById('admSubmitBtn');
+      btn.disabled = true;
+      btn.textContent = '新增中...';
 
       try {
         const res = await fetch(GAS_URL, {
           method: 'POST',
           headers: { 'Content-Type': 'text/plain;charset=utf-8' },
           body: JSON.stringify({
-            eventName: ev.eventName,
-            name: name,
-            actionType: actionType
+            actionType: 'addEvent',
+            adminPwd: pwd,
+            dateStr: dateStr,
+            eventName: name,
+            mode: mode,
+            defaultHours: mode === '單次打卡' ? hours : 0,
+            defaultMins: mode === '單次打卡' ? mins : 0,
+            servedCount: served,
+            desc: desc
           })
         });
         const data = await res.json();
-        showMsg(data.message || (data.ok ? '打卡成功！' : '打卡失敗，請再試一次。'), Boolean(data.ok));
-        if (data.ok) nameInput.value = '';
+        if (data.ok) {
+          admMsg.textContent = data.message || '新增成功！';
+          admMsg.className = 'msg ok';
+          admMsg.style.display = 'block';
+          document.getElementById('admName').value = '';
+          document.getElementById('admDesc').value = '';
+          await loadEvents(name); // 重新載入選單並自動選中剛新增的活動
+          setTimeout(closeAdminModal, 900);
+        } else {
+          admMsg.textContent = data.message || '新增失敗。';
+          admMsg.className = 'msg err';
+          admMsg.style.display = 'block';
+        }
       } catch (err) {
-        showMsg('連線失敗，請檢查網路狀態或稍後再試。', false);
+        admMsg.textContent = '連線失敗，請稍後再試。';
+        admMsg.className = 'msg err';
+        admMsg.style.display = 'block';
       } finally {
-        setButtonsDisabled(false);
+        btn.disabled = false;
+        btn.textContent = '確認新增';
       }
     }
 
@@ -305,11 +566,11 @@
 
     function escapeHtml(str) {
       return String(str)
-        .replace(/&/g, '&amp;')
-        .replace(/</g, '&lt;')
-        .replace(/>/g, '&gt;')
-        .replace(/"/g, '&quot;')
-        .replace(/'/g, '&#39;');
+        .replace(/&/g, '&')
+        .replace(/</g, '<')
+        .replace(/>/g, '>')
+        .replace(/"/g, '"')
+        .replace(/'/g, ''');
     }
   </script>
 </body>
