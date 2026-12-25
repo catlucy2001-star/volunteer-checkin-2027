@@ -251,6 +251,19 @@
       margin-top: 3px;
       color: var(--primary);
     }
+    /* 可點擊小方格互動效果 */
+    .year-chip-box, .split-item, .summary-total {
+      cursor: pointer;
+      transition: all 0.15s ease;
+    }
+    .year-chip-box:hover, .split-item:hover {
+      border-color: var(--primary);
+      background: #f7fbf9;
+    }
+    .year-chip-box.active, .split-item.active {
+      border: 2px solid var(--primary);
+      background: #e6f4ea;
+    }
     .record-list {
       margin: 0;
       padding: 0;
