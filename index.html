@@ -421,28 +421,28 @@
       <div id="queryMsgBox" class="msg"></div>
 
       <div id="querySummary" class="summary-box">
-        <div class="summary-total" id="qTotalText">累積：0 小時 0 分</div>
+        <div class="summary-total" id="qTotalText" onclick="filterRecords('all')" title="點擊顯示全部紀錄">累積：0 小時 0 分</div>
         <!-- 僅在選「歷年總累計」時顯示近三年分開小計 -->
         <div class="year-split" id="qYearSplit" style="display:none;">
-          <div class="year-chip-box">
+          <div class="year-chip-box" id="boxY2027" onclick="filterRecords('2027')">
             2027 年
             <strong id="qY2027Text">0h 0m</strong>
           </div>
-          <div class="year-chip-box">
+          <div class="year-chip-box" id="boxY2026" onclick="filterRecords('2026')">
             2026 年
             <strong id="qY2026Text">0h 0m</strong>
           </div>
-          <div class="year-chip-box">
+          <div class="year-chip-box" id="boxY2025" onclick="filterRecords('2025')">
             2025 年
             <strong id="qY2025Text">0h 0m</strong>
           </div>
         </div>
         <div class="summary-split">
-          <div class="split-item">
+          <div class="split-item" id="boxMohw" onclick="filterRecords('mohw')">
             可申報衛福部
             <strong id="qMohwText">0 小時 0 分</strong>
           </div>
-          <div class="split-item">
+          <div class="split-item" id="boxInternal" onclick="filterRecords('internal')">
             內部出席紀錄
             <strong id="qInternalText">0 小時 0 分</strong>
           </div>
@@ -515,6 +515,7 @@
     let selectedCustomHours = null;
     let selectedCustomMins = 0;
     let isManualHours = false;
+    let lastQueryRecords = [];
 
     const eventSelect = document.getElementById('eventSelect');
     const eventInfo = document.getElementById('eventInfo');
@@ -743,7 +744,8 @@
         document.getElementById('qTotalText').textContent = `${year === 'all' ? '歷年總累計' : year + ' 年累積'}：${data.totalHours} 小時 ${data.totalMins} 分`;
         document.getElementById('qMohwText').textContent = `${data.mohwHours} 小時 ${data.mohwMins} 分`;
         document.getElementById('qInternalText').textContent = `${data.internalHours} 小時 ${data.internalMins} 分`;
-// 僅在查詢「歷年總累計 (all)」時，顯示近三年分開合計小方格
+
+        // 僅在查詢「歷年總累計 (all)」時，顯示近三年分開合計小方格
         const ySplitEl = document.getElementById('qYearSplit');
         if (year === 'all') {
           let m2027 = 0, m2026 = 0, m2025 = 0;
@@ -761,19 +763,9 @@
         } else {
           ySplitEl.style.display = 'none';
         }
-        const listEl = document.getElementById('qRecordList');
-        listEl.innerHTML = data.records.map(r => {
-          const isMohw = (r.status === '可匯出' || r.status === '已轉匯出');
-          const badgeClass = isMohw ? 'badge-mohw' : 'badge-internal';
-          return `<li class="record-item">
-            <div class="record-main">
-              <div>${safeText(r.eventName)}</div>
-              <div class="record-date">${safeText(r.dateStr)}</div>
-              <span class="record-badge ${badgeClass}">${safeText(r.status)}</span>
-            </div>
-            <div class="record-hours">${r.hours}h ${r.mins}m</div>
-          </li>`;
-        }).join('');
+
+        lastQueryRecords = data.records || [];
+        filterRecords('all');
 
         qSum.style.display = 'block';
       } catch (err) {
@@ -784,6 +776,51 @@
         btn.disabled = false;
         btn.textContent = '查詢累積時數';
       }
+    }
+
+    function filterRecords(mode) {
+      // 清除所有方格的高亮
+      ['boxY2027', 'boxY2026', 'boxY2025', 'boxMohw', 'boxInternal'].forEach(id => {
+        const el = document.getElementById(id);
+        if (el) el.classList.remove('active');
+      });
+
+      let filtered = lastQueryRecords;
+      if (mode === '2027') {
+        filtered = lastQueryRecords.filter(r => String(r.dateStr || '').trim().startsWith('116'));
+        document.getElementById('boxY2027').classList.add('active');
+      } else if (mode === '2026') {
+        filtered = lastQueryRecords.filter(r => String(r.dateStr || '').trim().startsWith('115'));
+        document.getElementById('boxY2026').classList.add('active');
+      } else if (mode === '2025') {
+        filtered = lastQueryRecords.filter(r => String(r.dateStr || '').trim().startsWith('114'));
+        document.getElementById('boxY2025').classList.add('active');
+      } else if (mode === 'mohw') {
+        filtered = lastQueryRecords.filter(r => r.status === '可匯出' || r.status === '已轉匯出');
+        document.getElementById('boxMohw').classList.add('active');
+      } else if (mode === 'internal') {
+        filtered = lastQueryRecords.filter(r => r.status !== '可匯出' && r.status !== '已轉匯出');
+        document.getElementById('boxInternal').classList.add('active');
+      }
+
+      const listEl = document.getElementById('qRecordList');
+      if (filtered.length === 0) {
+        listEl.innerHTML = '<li class="record-item" style="justify-content:center; color:#666;">此分類目前無明細紀錄</li>';
+        return;
+      }
+
+      listEl.innerHTML = filtered.map(r => {
+        const isMohw = (r.status === '可匯出' || r.status === '已轉匯出');
+        const badgeClass = isMohw ? 'badge-mohw' : 'badge-internal';
+        return `<li class="record-item">
+          <div class="record-main">
+            <div>${safeText(r.eventName)}</div>
+            <div class="record-date">${safeText(r.dateStr)}</div>
+            <span class="record-badge ${badgeClass}">${safeText(r.status)}</span>
+          </div>
+          <div class="record-hours">${r.hours}h ${r.mins}m</div>
+        </li>`;
+      }).join('');
     }
 
     function openAdminModal() {
